@@ -28,10 +28,9 @@ export async function daftar(formData: FormData) {
   if (!/^[a-z0-9_.-]{3,30}$/.test(u)) back('Username 3-30 karakter: huruf kecil, angka, titik, strip, atau garis bawah.');
   if (pw.length < 6) back('Password minimal 6 karakter.');
   if (pw !== s(formData.get('password2'))) back('Konfirmasi password tidak sama.');
-  const { error: e1 } = await db.auth.signUp({ email: toEmail(u), password: pw });
+  const { data: hasil, error: e1 } = await db.rpc('nsb_buat_owner', { p_username: u, p_password: pw });
   if (e1) back('Gagal membuat akun: ' + e1.message);
-  const { data: ok } = await db.rpc('nsb_claim_owner', { p_email: toEmail(u) });
-  if (!ok) back('Akun tidak dapat dijadikan pemilik. Coba username lain.');
+  if (hasil !== 'ok') back(hasil === 'username_dipakai' ? 'Username sudah dipakai, coba yang lain.' : 'Akun tidak dapat dibuat (' + hasil + ').');
   const { error: e2 } = await db.auth.signInWithPassword({ email: toEmail(u), password: pw });
   if (e2) redirect('/login?error=' + encodeURIComponent('Akun dibuat, silakan masuk.'));
   redirect('/');
