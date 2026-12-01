@@ -1,5 +1,6 @@
 import { supa } from '@/lib/supabase';
 import { uploadBukti, hapusBukti } from '../actions';
+import FileInput from '@/components/FileInput';
 
 const JENIS = ['Faktur Pembelian', 'Invoice Penjualan', 'Bukti Pembayaran Pelanggan', 'Bukti Biaya/Lainnya'];
 
@@ -24,7 +25,7 @@ export default async function Bukti({ searchParams }: { searchParams: Promise<{ 
           <div><label>Jenis bukti</label><select name="jenis">{JENIS.map((j) => <option key={j}>{j}</option>)}</select></div>
           <div><label>No. transaksi (faktur / invoice)</label><input name="no_transaksi" /></div>
           <div><label>Keterangan</label><input name="keterangan" /></div>
-          <div><label>File gambar / PDF (maks 4 MB)</label><input type="file" name="file" accept="image/*,application/pdf" /></div>
+          <FileInput name="file" label="File gambar / PDF" />
           <div><label>Link Drive (opsional)</label><input name="link_drive" /></div>
         </div>
         <button>Simpan bukti</button>

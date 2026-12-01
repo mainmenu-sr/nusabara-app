@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 const MENU = [
   ['/', 'Dashboard'], ['/penjualan', 'Penjualan'], ['/pembelian', 'Pembelian'], ['/stok', 'Stok'],
-  ['/kas', 'Kas'], ['/piutang', 'Piutang'], ['/laporan', 'Laporan'], ['/bukti', 'Bukti'], ['/master', 'Master Data'],
+  ['/kas', 'Kas'], ['/piutang', 'Piutang'], ['/laporan', 'Laporan'], ['/bukti', 'Bukti'], ['/master', 'Master Data'], ['/pengaturan', 'Pengaturan'],
 ];
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

@@ -8,11 +8,54 @@ import { roman } from '@/lib/format';
 const s = (v: FormDataEntryValue | null) => (v == null ? '' : String(v).trim());
 const n = (v: FormDataEntryValue | null) => Number(String(v ?? '0').replace(/[^0-9.\-]/g, '')) || 0;
 
+const uname = (v: FormDataEntryValue | null) => s(v).toLowerCase().replace(/\s+/g, '');
+const toEmail = (u: string) => `${u}@nusabara.app`;
+
 export async function login(formData: FormData) {
   const db = await supa();
-  const { error } = await db.auth.signInWithPassword({ email: s(formData.get('email')), password: s(formData.get('password')) });
-  if (error) redirect('/login?error=' + encodeURIComponent('Email atau password salah'));
+  const { error } = await db.auth.signInWithPassword({ email: toEmail(uname(formData.get('username'))), password: s(formData.get('password')) });
+  if (error) redirect('/login?error=' + encodeURIComponent('Username atau password salah'));
   redirect('/');
+}
+
+export async function daftar(formData: FormData) {
+  const db = await supa();
+  const u = uname(formData.get('username'));
+  const pw = s(formData.get('password'));
+  const back = (m: string): never => redirect('/login?mode=daftar&error=' + encodeURIComponent(m));
+  const { data: cnt } = await db.rpc('nsb_owner_count');
+  if (Number(cnt) > 0) back('Akun pemilik sudah dibuat. Silakan masuk.');
+  if (!/^[a-z0-9_.-]{3,30}$/.test(u)) back('Username 3-30 karakter: huruf kecil, angka, titik, strip, atau garis bawah.');
+  if (pw.length < 6) back('Password minimal 6 karakter.');
+  if (pw !== s(formData.get('password2'))) back('Konfirmasi password tidak sama.');
+  const { error: e1 } = await db.auth.signUp({ email: toEmail(u), password: pw });
+  if (e1) back('Gagal membuat akun: ' + e1.message);
+  const { data: ok } = await db.rpc('nsb_claim_owner', { p_email: toEmail(u) });
+  if (!ok) back('Akun tidak dapat dijadikan pemilik. Coba username lain.');
+  const { error: e2 } = await db.auth.signInWithPassword({ email: toEmail(u), password: pw });
+  if (e2) redirect('/login?error=' + encodeURIComponent('Akun dibuat, silakan masuk.'));
+  redirect('/');
+}
+
+export async function simpanPengaturan(formData: FormData) {
+  const db = await supa();
+  const rows: { key: string; value: string }[] = [];
+  for (const [k, v] of formData.entries()) if (k.startsWith('k_')) rows.push({ key: k.slice(2), value: String(v).trim() });
+  const { error } = await db.from('nsb_settings').upsert(rows);
+  if (error) fail('/pengaturan', error.message);
+  revalidatePath('/', 'layout');
+  redirect('/pengaturan?ok=1');
+}
+
+async function simpanFile(db: any, file: File | null, bukti: { jenis: string; no_transaksi: string | null; keterangan: string }) {
+  if (!file || file.size === 0) return null;
+  const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const path = `${Date.now()}-${safe}`;
+  const up = await db.storage.from('nsb-bukti').upload(path, file, { contentType: file.type });
+  if (up.error) return up.error.message as string;
+  const { data: u } = await db.auth.getUser();
+  const ins = await db.from('nsb_bukti').insert({ ...bukti, file_path: path, diinput_oleh: u.user?.email?.split('@')[0] ?? null });
+  return ins.error ? (ins.error.message as string) : null;
 }
 
 export async function logout() {
@@ -77,7 +120,9 @@ export async function simpanPembelian(formData: FormData) {
   }));
   const { error } = await db.from('nsb_pembelian').insert(rows);
   if (error) fail('/pembelian/baru', error.message);
+  const err = await simpanFile(db, formData.get('struk') as File | null, { jenis: 'Faktur Pembelian', no_transaksi: no_faktur, keterangan: 'Struk ' + no_faktur });
   revalidatePath('/', 'layout');
+  if (err) fail('/pembelian', 'Faktur tersimpan, tetapi struk gagal diunggah: ' + err);
   redirect('/pembelian');
 }
 

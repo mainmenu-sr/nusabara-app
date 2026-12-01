@@ -1,6 +1,7 @@
 import { supa } from '@/lib/supabase';
 import { today } from '@/lib/format';
 import ItemsEditor from '@/components/ItemsEditor';
+import FileInput from '@/components/FileInput';
 import { simpanPembelian } from '../../actions';
 
 export default async function Baru({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -24,6 +25,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<{ e
             <select name="supplier" required><option value="">Pilih…</option>{(sup ?? []).map((p: any) => <option key={p.nama}>{p.nama}</option>)}</select></div>
           <div><label>PPN (%)</label><input type="number" step="any" name="ppn_pct" defaultValue={set?.value ?? '11'} /></div>
         </div>
+        <div className="row"><FileInput name="struk" label="Foto / PDF struk pembelian (opsional, otomatis tersimpan di Bukti)" /></div>
         <ItemsEditor mode="beli" produk={(prod ?? []) as any} />
         <button>Simpan faktur</button>
       </form>
